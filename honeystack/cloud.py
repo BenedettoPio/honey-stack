@@ -1,9 +1,12 @@
 """Honey-Stack - Accesso a OpenStack.
  
-Tutte le chiamate a OpenStack (Keystone, Nova, Glance, Neutron) passano
-da qui: il resto del codice non dipende dai dettagli di openstacksdk e
-nei test la classe Cloud si sostituisce con una finta che registra le
-chiamate.
+Tutte le chiamate del lato server (watcher e API) a Keystone, Nova,
+Glance e Neutron passano da qui, con l'utente di servizio: il resto del
+codice non dipende dai dettagli di openstacksdk e nei test la classe
+Cloud si sostituisce con una finta che registra le chiamate.
+Restano fuori gli eventi, che il watcher riceve da RabbitMQ con
+oslo.messaging, e il comando honey-stack (cli.py), che usa openstacksdk
+solo per il token dell'operatore e l'indirizzo delle API.
 """
 from honeystack import config
  

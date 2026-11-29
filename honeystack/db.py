@@ -1,7 +1,8 @@
 """Honey-Stack - Database (SQLite).
  
-Conserva gli honeytoken attivi e lo storico degli allarmi. Lo usano solo
-i servizi lato server: il watcher e le API REST.
+Conserva le esche (anche quelle disattivate), lo storico degli allarmi
+e le quarantene. Lo usano solo i servizi lato server: il watcher e le
+API REST.
 Da terminale, sulla macchina del servizio, e' anche uno strumento di
 amministrazione (come keystone-manage per Keystone):
     python -m honeystack.db init

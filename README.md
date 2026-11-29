@@ -2,7 +2,7 @@
  
 **Rilevamento di credenziali rubate tramite honeytoken in OpenStack.**
  
-Honey-Stack è un plugin DevStack che crea in Keystone delle **credenziali esca** (honeytoken): utenti senza ruoli e senza accesso a nessuna risorsa, che nessun utente legittimo usa. I file con queste credenziali (`clouds.yaml`, `openrc`) vengono lasciati dove un attaccante potrebbe trovarli. Chiunque provi ad autenticarsi con un'esca viene quindi segnalato in tempo reale, con indirizzo IP, orario, esito e strumento usato.
+Honey-Stack è un servizio per OpenStack, che si installa come plugin DevStack. Crea in Keystone delle **credenziali esca** (honeytoken): utenti senza ruoli e senza accesso a nessuna risorsa, che nessun utente legittimo usa. I file con queste credenziali (`clouds.yaml`, `openrc`) vengono lasciati dove un attaccante potrebbe trovarli. Chiunque provi ad autenticarsi con un'esca viene quindi segnalato in tempo reale, con indirizzo IP, orario, esito e strumento usato.
  
 Se l'esca viene usata da un'istanza del cloud, Honey-Stack indica quale istanza è stata compromessa e la **isola automaticamente** dalla rete.
  
@@ -79,7 +79,7 @@ flowchart TB
 | API REST | `honeystack/app.py` | API Flask per esche, allarmi e quarantene, unico punto di accesso per i client; ogni richiesta porta un token Keystone con ruolo admin |
 | CLI | `honeystack/cli.py` | comando `honey-stack`: client delle API REST, con le credenziali dell'operatore (`openrc`) |
 | Pannelli Horizon | `honeystack_dashboard/` | gruppo **Honey-Stack** nella dashboard Admin di Horizon: pannelli Allarmi, Honeytoken e Quarantene, che leggono le API con il token dell'utente entrato in Horizon |
-| Accesso a OpenStack | `honeystack/cloud.py` | tutte le chiamate a Keystone, Nova, Glance e Neutron tramite `openstacksdk` |
+| Accesso a OpenStack | `honeystack/cloud.py` | tutte le chiamate del lato server a Keystone, Nova, Glance e Neutron, con l'utente di servizio, tramite `openstacksdk` |
 | Configurazione | `honeystack/config.py` | opzioni con `oslo.config`, log con `oslo.log` |
 | Plugin DevStack | `devstack/plugin.sh`, `devstack/settings` | installazione, configurazione e avvio con `./stack.sh`, compresa l'aggiunta dei pannelli a Horizon |
  
@@ -87,7 +87,7 @@ Solo i due servizi lato server, il watcher e le API REST, usano il database e l'
  
 Honey-Stack usa solo le API pubbliche di OpenStack: non modifica il codice di nessun servizio. Anche i pannelli si aggiungono a Horizon con il suo meccanismo dei plugin (file `enabled`), senza toccarne il codice.
  
-**Servizi di OpenStack usati.** Ogni servizio ha un compito preciso, e tutte le chiamate passano da `honeystack/cloud.py`:
+**Servizi di OpenStack usati.** Ogni servizio ha un compito preciso. Le chiamate del lato server a Keystone, Nova, Neutron e Glance passano tutte da `honeystack/cloud.py`. Fanno eccezione gli eventi, che il watcher riceve da RabbitMQ con `oslo.messaging`; la registrazione nel catalogo, fatta dal plugin durante `./stack.sh`; e i client (comando `honey-stack` e pannelli di Horizon), che con il token dell'operatore chiedono a Keystone solo l'indirizzo delle API:
  
 | Servizio | Cosa ci fa Honey-Stack |
 | --- | --- |
@@ -197,7 +197,7 @@ Sulla macchina del servizio, `python -m honeystack.db` è lo strumento di ammini
  
 In Horizon (`http://<host>/dashboard`), entrando con un utente con ruolo `admin`, il gruppo **Admin → Honey-Stack** contiene tre pannelli:
  
-- **Allarmi**: ultimi 100 allarmi con gravità (GRAVE in rosso, ATTENZIONE in giallo), orario, esca, luogo dell'esca, evento, IP sorgente e strumento. La pagina si aggiorna da sola ogni 10 secondi.
+- **Allarmi**: ultimi 100 allarmi con gravità (GRAVE in rosso, ATTENZIONE in arancione), orario, esca, luogo dell'esca, evento, IP sorgente e strumento. La pagina si aggiorna da sola ogni 10 secondi.
 - **Honeytoken**: esche attive; permette di crearne di nuove (**Crea honeytoken**), di scaricare `clouds.yaml` e `openrc` e di eliminarle.
 - **Quarantene**: istanze isolate, con l'azione **Rilascia VM**.
  
@@ -357,7 +357,7 @@ honeystack/            codice del servizio:
   app.py                 API REST (unico punto di accesso per i client)
   manager.py             gestore delle esche, usato dalle API
   cli.py                 comando honey-stack, client delle API
-  cloud.py               unico punto di contatto con OpenStack
+  cloud.py               chiamate del lato server a OpenStack (openstacksdk)
   db.py                  database SQLite e strumento di amministrazione
   config.py              opzioni (oslo.config) e log (oslo.log)
 honeystack_dashboard/  pannelli di Horizon (Admin -> Honey-Stack) e loro test

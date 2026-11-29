@@ -152,7 +152,7 @@ def main(argv):
         elif cmd == "alerts":
             for a in _json("GET", "/api/v1/alerts"):
                 print(a["id"], a["event_time"], a["gravita"], a["name"],
-                      a["outcome"], a["source_ip"], a["agent"])
+                      a["outcome"], a["source_ip"] or "-", a["agent"])
         elif cmd == "quarantine-list":
             for q in _json("GET", "/api/v1/quarantines"):
                 print(q["server_name"], q["source_ip"], q["honeytoken"],
