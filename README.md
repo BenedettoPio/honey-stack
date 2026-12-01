@@ -149,7 +149,7 @@ cd /opt/stack/devstack
 ./stack.sh
 ```
  
-L'installazione è stata verificata da zero su una DevStack pulita, usando solo `devstack/local.conf.sample`, prima dell'integrazione con Horizon. I pannelli di Horizon sono stati provati su una DevStack già installata, copiando in Horizon gli stessi file `enabled` che il plugin copia durante `./stack.sh`.
+L'installazione è stata verificata da zero su una DevStack pulita, usando solo `devstack/local.conf.sample`, prima dell'integrazione con Horizon. La versione finale, pannelli di Horizon compresi, è stata poi reinstallata con `./unstack.sh` e `./stack.sh`: il plugin ha copiato in Horizon i file `enabled` e `stack.sh` è terminato senza errori.
  
 Il plugin, durante `./stack.sh`:
  
