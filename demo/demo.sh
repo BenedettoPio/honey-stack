@@ -23,6 +23,11 @@
 
 set -u
 
+# --- Impostazioni ------------------------------------------------------------
+# Indirizzi della demo (DevStack, Horizon, API, floating IP della VM),
+# password di CirrOS e tentativi del brute force. Si cambiano con le
+# variabili DEMO_*.
+
 DEVSTACK=${DEMO_DEVSTACK:-192.168.206.131}
 HORIZON=${DEMO_HORIZON:-http://$DEVSTACK/dashboard}
 API=${DEMO_API:-http://$DEVSTACK:5050}
@@ -34,6 +39,8 @@ BRUTE_FORCE=${DEMO_BRUTE_FORCE:-5}
 PAUSE=1
 
 # --- Aspetto e funzioni di base ---------------------------------------------
+# show stampa il comando e lo esegue, look dice cosa guardare in Horizon,
+# pause aspetta Invio.
 
 if [[ -t 1 ]]; then
     B=$'\e[1m'; DIM=$'\e[2m'; GREEN=$'\e[32m'; RED=$'\e[31m'
@@ -55,6 +62,9 @@ pause() { [[ $PAUSE == 1 ]] && read -r -p "${DIM}[Invio per continuare]${R}" _; 
 die()   { echo "${RED}Errore: $*${R}" >&2; exit 1; }
 
 # --- Funzioni di supporto -----------------------------------------------------
+# campo legge il clouds.yaml rubato, accesso prova il login a Keystone con
+# curl (201 giusta, 401 sbagliata), vmssh entra nella VM, raggiungibile fa
+# un ping.
 
 # Un campo del clouds.yaml (auth_url, username, password, project_name)
 campo() { awk -v k="$2:" '$1 == k {print $2; exit}' "$1"; }
@@ -77,6 +87,8 @@ vmssh() {
 raggiungibile() { ping -c 1 -W 2 "$VM_IP" > /dev/null 2>&1; }
 
 # --- check --------------------------------------------------------------------
+# Controlla che Keystone, Horizon, API e VM si raggiungano da Kali; se
+# mancano, aggiunge la rotta verso le VM e installa sshpass.
 
 cmd_check() {
     local errori=0 codice
@@ -142,6 +154,9 @@ cmd_check() {
 }
 
 # --- scenario 1 -----------------------------------------------------------------
+# Credenziali rubate usate da fuori: una password sbagliata (ATTENZIONE),
+# altre 4 (brute force), poi quella giusta del file (GRAVE). Se c'e' il
+# client openstack, rifa' l'accesso anche con quello.
 
 cmd_scenario1() {
     local file=${1:-$HOME/Downloads/clouds.yaml}
@@ -200,6 +215,9 @@ cmd_scenario1() {
 }
 
 # --- scenario 2 -------------------------------------------------------------------
+# VM compromessa: entra in SSH in web-01, trova l'esca e la usa dalla VM
+# con il curl di CirrOS. Mostra che la VM e' isolata, poi aspetta che
+# l'operatore la rilasci da Horizon.
 
 cmd_scenario2() {
     local t

@@ -40,6 +40,8 @@ ok()    { echo "  ${GREEN}$*${R}"; }
 ko()    { echo "  ${RED}$*${R}"; }
 die()   { echo "${RED}Errore: $*${R}" >&2; exit 1; }
 
+# 1. Controlli iniziali: verifica di essere l'utente stack e carica openrc
+#    con le credenziali di admin.
 [[ $(id -un) == stack ]] || die "va eseguito come utente stack (sudo -u stack -i)"
 [[ -x $HONEY_STACK ]] || die "comando honey-stack non trovato in $HONEY_STACK"
 # openrc usa variabili non definite: set -u va sospeso mentre lo si carica
@@ -48,6 +50,8 @@ set +u
 source "$OPENRC" admin admin > /dev/null 2>&1 || die "impossibile caricare $OPENRC"
 set -u
 
+# 2. Rete: rimette l'indirizzo 172.24.4.1/24 su br-ex; senza, floating IP
+#    e SSH verso le VM non funzionano.
 title "Rete"
 if ping -c 1 -W 3 8.8.8.8 > /dev/null 2>&1; then
     ok "Rete verso l'esterno funzionante"
@@ -58,6 +62,8 @@ sudo ip link set br-ex up
 sudo ip addr replace 172.24.4.1/24 dev br-ex
 ok "br-ex: $(ip -4 -o addr show br-ex | awk '{print $4}')"
 
+# 3. Servizi: riavvia watcher e API se sono fermi, poi controlla che le
+#    API rispondano e che Horizon e i pannelli ci siano.
 title "Servizi di Honey-Stack"
 for s in devstack@honey-stack-watcher devstack@honey-stack-dashboard; do
     if ! systemctl is-active --quiet "$s"; then
@@ -83,6 +89,8 @@ else
     ko "Pannelli Honey-Stack NON installati in Horizon: vedi README, sezione Horizon"
 fi
 
+# 4. VM con l'esca: accende web-01 se e' spenta e la rilascia se e'
+#    rimasta in quarantena.
 title "VM con l'esca ($VM)"
 riga=$(openstack server list --all-projects --name "^$VM\$" -f value -c ID -c Status | head -1)
 [[ -n $riga ]] || die "la VM $VM non esiste: creala con 'honey-stack create-vm ESCA $VM'"
@@ -105,6 +113,8 @@ if "$HONEY_STACK" quarantine-list | grep -q "^$VM "; then
     "$HONEY_STACK" release "$VM"
 fi
 
+# 5. Floating IP: aspetta che la VM risponda al ping (CirrOS ci mette
+#    circa un minuto).
 ip_vm=$(openstack server show "$id" -f value -c addresses | grep -oE '172\.24\.4\.[0-9]+' | head -1)
 if [[ -n $ip_vm ]]; then
     echo "  Floating IP $ip_vm: attendo che risponda (CirrOS impiega circa un minuto ad avviarsi)..."
@@ -117,6 +127,8 @@ else
     ko "$VM non ha un floating IP"
 fi
 
+# 6. Allarmi ed esche: con --azzera-allarmi copia il database e svuota gli
+#    allarmi delle prove (reset-alerts); alla fine mostra le esche attive.
 if (( AZZERA )); then
     title "Allarmi"
     # strumento di amministrazione lato server, come keystone-manage
