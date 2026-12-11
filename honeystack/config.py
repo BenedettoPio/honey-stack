@@ -1,9 +1,8 @@
 """Honey-Stack - Configurazione e log.
- 
 Legge /etc/honey-stack/honey-stack.conf con oslo.config (percorso
 diverso con la variabile HONEYSTACK_CONF) e prepara i log con oslo.log,
-come gli altri servizi di OpenStack. Senza la sezione [service_user]
-si usano le credenziali dell'ambiente (source openrc).
+come gli altri servizi di OpenStack. Apre la connessione a OpenStack con 
+l'utente di servizio e all'avvio aspetta che RabbitMQ e Keystone siano raggiungibili.
 """
 import os
 import socket
