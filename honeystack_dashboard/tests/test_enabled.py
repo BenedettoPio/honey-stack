@@ -1,4 +1,8 @@
-"""Controlli sui file "enabled" copiati in Horizon."""
+"""Test dei file "enabled" (2 test).
+
+Controlla che l'app venga aggiunta una sola volta e che in Admin ci
+siano il gruppo e i tre pannelli.
+"""
 import collections
 import unittest
 

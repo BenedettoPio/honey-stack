@@ -1,3 +1,4 @@
+"""Descrive la tabella: quali colonne mostrare e quali pulsanti mettere."""
 from django.utils.translation import ngettext_lazy
 
 from horizon import tables

@@ -1,3 +1,9 @@
+"""Pagina del pannello.
+
+Con get_data() chiede i dati alle API tramite api.py e li passa alla
+tabella. Se le API non rispondono, mostra un messaggio d'errore e la
+pagina resta in piedi.
+"""
 from django.http import HttpResponse
 from django.urls import reverse_lazy
 from django.views import generic

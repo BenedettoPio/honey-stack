@@ -1,3 +1,4 @@
+"""Descrive la tabella: quali colonne mostrare e quali pulsanti mettere."""
 from django.utils.html import format_html
 
 from horizon import tables

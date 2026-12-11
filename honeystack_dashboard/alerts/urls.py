@@ -1,3 +1,4 @@
+"""Collega gli indirizzi del pannello alle sue pagine."""
 from django.urls import re_path
 
 from honeystack_dashboard.alerts import views

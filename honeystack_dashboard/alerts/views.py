@@ -1,3 +1,9 @@
+"""Pagina del pannello.
+
+Con get_data() chiede i dati alle API tramite api.py e li passa alla
+tabella. Se le API non rispondono, mostra un messaggio d'errore e la
+pagina resta in piedi.
+"""
 from horizon import exceptions
 from horizon import tables
 

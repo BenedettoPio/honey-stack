@@ -1,4 +1,9 @@
-"""Test dei pannelli di Horizon con le API di Honey-Stack finte.
+"""Test dei pannelli di Horizon con le API di Honey-Stack finte (10 test).
+
+Apre le pagine e controlla allarmi, elenco, creazione (anche con nome non
+valido o gia' usato), eliminazione, download, rilascio, la pagina che
+resta in piedi se le API danno errore e i pannelli nascosti senza il
+servizio nel catalogo.
 
 Avvio (serve Horizon installato):
   DJANGO_SETTINGS_MODULE=honeystack_dashboard.tests.settings \

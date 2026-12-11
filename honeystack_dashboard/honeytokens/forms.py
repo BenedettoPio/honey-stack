@@ -1,3 +1,7 @@
+"""Modulo della finestra "Crea honeytoken".
+
+Controlla il nome con la stessa regola delle API, poi chiama le API.
+"""
 
 from horizon import exceptions
 from horizon import forms

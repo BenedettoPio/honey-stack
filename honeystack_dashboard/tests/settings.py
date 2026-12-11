@@ -1,4 +1,4 @@
-"""Impostazioni di Horizon per i test dei pannelli di Honey-Stack."""
+"""Impostazioni di Horizon per i test, con i nostri file "enabled"."""
 from openstack_dashboard.test.settings import *  # noqa: F401,F403
 from openstack_dashboard.test.settings import HORIZON_CONFIG, INSTALLED_APPS
 from openstack_dashboard import enabled

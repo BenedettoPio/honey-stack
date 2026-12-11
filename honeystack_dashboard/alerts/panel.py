@@ -1,3 +1,5 @@
+"""Dichiara il pannello: il nome che si vede nel menu, lo slug (la parte
+dell'indirizzo) e il permesso."""
 import horizon
 
 
