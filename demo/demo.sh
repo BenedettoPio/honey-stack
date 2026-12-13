@@ -254,8 +254,9 @@ EOF
     pause
 
     step "3. La quarantena automatica"
-    say "Honey-Stack trova tramite Neutron la porta della VM e le toglie i security"
-    say "group, sostituendoli con uno senza regole: tutto il traffico e' bloccato."
+    say "L'IP dell'evento e' il floating IP della VM: non sta sulla sua porta ma e'"
+    say "associato a essa. Honey-Stack chiede a Neutron quale porta e', le toglie i"
+    say "security group e mette un gruppo senza regole: tutto il traffico e' bloccato."
     for t in 1 2 3 4 5 6 7 8 9 10; do
         raggiungibile || break
         sleep 1
