@@ -112,7 +112,7 @@ Honey-Stack usa solo le API pubbliche di OpenStack: non modifica il codice di ne
 - **Honeytoken in Keystone**: utenti esca senza ruoli in un progetto isolato, con i file `clouds.yaml` e `openrc` da scaricare.
 - **Allarmi in tempo reale** con gravità, IP sorgente, orario, esito e strumento (user agent).
 - **Esca dentro un'istanza**: `honey-stack create-vm` crea un'istanza Nova e, tramite uno script di avvio (user-data), scrive l'esca in `~/.config/openstack/clouds.yaml`: è il primo percorso in cui il client `openstack` e openstacksdk cercano le credenziali, quindi è dove un attaccante entrato nella macchina guarda per primo. L'allarme indica quale istanza è stata compromessa.
-- **Quarantena automatica**: se un'esca viene usata con successo da un'istanza, i suoi security group sono sostituiti da un gruppo senza regole, che blocca tutto il traffico (anche le connessioni già aperte). L'istanza resta accesa per l'analisi; il rilascio ripristina i gruppi originali.
+- **Quarantena automatica**: se un'esca viene usata con successo da un'istanza, i suoi security group sono sostituiti da un gruppo senza regole, che blocca tutto il traffico. L'istanza resta accesa per l'analisi; il rilascio ripristina i gruppi originali.
 - **Correlazione degli attacchi**: brute force (5 password sbagliate in 5 minuti dallo stesso IP) e ricognizione (2 o più esche diverse dallo stesso IP). La soglia del brute force e la finestra di 5 minuti sono valori predefiniti, configurabili (vedi Configurazione).
 - **Controllo periodico delle esche** (ogni 60 s): ogni manomissione di un'esca genera un allarme. Se riceve un ruolo o un gruppo, Honey-Stack lo toglie; se viene disabilitata, la riattiva; se viene cancellata, la segnala e la disattiva.
 - **Integrazione con OpenStack**: pannelli nella dashboard Admin di Horizon, servizio `deception` nel catalogo di Keystone, utente di servizio dedicato, configurazione con `oslo.config`, log con `oslo.log`, servizi systemd gestiti da DevStack.
@@ -127,7 +127,7 @@ Honey-Stack è stato sviluppato e provato in questo laboratorio:
 | VM DevStack | Ubuntu 24.04, 16 GB di RAM, 4 vCPU, disco da 80 GB, rete NAT di VMware (`192.168.206.131`) |
 | OpenStack | DevStack 2027.1 su nodo singolo, con Keystone, Nova, Glance, Neutron, Horizon e RabbitMQ |
 | VM dell'attaccante | Kali Linux sulla stessa rete NAT (`192.168.206.129`), con `curl`, `ssh` e il client `openstack` |
-| Istanza con l'esca | CirrOS, flavor `m1.tiny`, rete `private`, floating IP sulla rete `public` (`172.24.4.124`) |
+| Istanza con l'esca | CirrOS, flavor `m1.tiny`, rete `private`, floating IP sulla rete `public` (`172.24.4.17`) |
 | Linguaggio | Python 3.12 nell'ambiente virtuale di DevStack (`/opt/stack/data/venv`), con `openstacksdk`, `oslo.messaging`, `oslo.config`, `oslo.log` e Flask |
 | Database | SQLite, in `/opt/stack/data/honey-stack/honeystack.db` |
  
@@ -316,7 +316,7 @@ Su Kali servono `curl`, `ssh` e `ping`. `demo/demo.sh check` controlla che Keyst
 sudo apt update && sudo apt install -y python3-openstackclient
 ```
  
-Gli script usano gli indirizzi del laboratorio in cui sono stati provati: DevStack su `192.168.206.131`, istanza `web-01` con floating IP `172.24.4.124`, utente CirrOS `cirros`. In un altro ambiente si indicano con le variabili `DEMO_DEVSTACK`, `DEMO_VM_IP`, `DEMO_VM_USER` e `DEMO_VM_PASSWORD` (sulla DevStack: `DEMO_VM`), ad esempio `DEMO_VM_IP=172.24.4.200 demo/demo.sh scenario2`.
+Gli script usano gli indirizzi del laboratorio in cui sono stati provati: DevStack su `192.168.206.131`, istanza `web-01` con floating IP `172.24.4.17`, utente CirrOS `cirros`. In un altro ambiente si indicano con le variabili `DEMO_DEVSTACK`, `DEMO_VM_IP`, `DEMO_VM_USER` e `DEMO_VM_PASSWORD` (sulla DevStack: `DEMO_VM`), ad esempio `DEMO_VM_IP=172.24.4.200 demo/demo.sh scenario2`.
  
 ### Esecuzione
  
@@ -333,13 +333,13 @@ Lo script stampa ogni comando prima di eseguirlo, indica cosa osservare nei pann
 ## Scelte di sicurezza
  
 - **Le esche non danno accesso a nulla.** Sono utenti di Keystone senza ruoli né gruppi, in un progetto dedicato (`infra-ops`), con una password casuale di 20 caratteri. Anche chi le usa con successo non ottiene risorse: ottiene solo un allarme a suo carico.
-- **Un'esca non può diventare un accesso vero.** Il controllo periodico toglie ruoli e gruppi assegnati a un'esca, per errore o da un attaccante, e ne segnala la disattivazione o la cancellazione.
+- **Un'esca non può diventare un accesso vero.** Il controllo periodico toglie ruoli e gruppi assegnati a un'esca, per errore o da un attaccante, ne annulla la disattivazione e ne segnala la cancellazione.
 - **Gravità basata sull'esito.** Una password sbagliata può essere un tentativo a caso (ATTENZIONE); una password giusta prova che qualcuno ha letto il file esca (GRAVE).
 - **Quarantena solo quando la compromissione è certa.** Di base l'isolamento scatta solo con la password giusta, perché isolare un'istanza per errore significa interrompere un servizio; `quarantine_on_failure` permette di essere più severi. L'istanza non viene spenta né cancellata, per non perdere ciò che serve all'analisi, e il rilascio resta una decisione dell'operatore.
 - **Gruppo di quarantena davvero vuoto.** Neutron aggiunge a ogni nuovo security group le regole che permettono tutto il traffico in uscita: Honey-Stack le cancella, così l'istanza isolata non può nemmeno contattare l'esterno.
 - **Credenziali del servizio protette.** Honey-Stack usa un utente di servizio dedicato (con ruolo `admin`, necessario per gestire utenti e istanze di altri progetti). La sua password sta in `/etc/honey-stack/honey-stack.conf` con permessi `600` e il plugin la nasconde dal log di `stack.sh`.
 - **Un solo punto di accesso.** Database e utente di servizio li usano solo il watcher e le API, cioè il lato server. Horizon e il comando `honey-stack` sono client delle API e usano il token dell'operatore: ogni operazione passa dagli stessi controlli (token, ruolo admin, nomi validi).
-- **Accesso solo per amministratori.** I pannelli stanno nella dashboard Admin di Horizon, che ha già il suo login, le sue sessioni e la protezione CSRF dei form; le API verificano su Keystone, a ogni richiesta, che il token abbia il ruolo `admin`. Honey-Stack non ha più un'interfaccia web con login proprio.
+- **Accesso solo per amministratori.** I pannelli stanno nella dashboard Admin di Horizon, che ha già il suo login, le sue sessioni e la protezione CSRF dei form; le API verificano su Keystone, a ogni richiesta, che il token abbia il ruolo `admin`. Honey-Stack non ha un'interfaccia web con un login proprio.
 - **Nomi delle esche controllati.** Il nome di un'esca diventa un utente di Keystone e il nome di una cartella: API e pannello accettano solo lettere, cifre e `_ . -`, e i file si scaricano solo per esche attive, così una richiesta non può uscire dalla cartella delle esche.
 - **Limiti noti.** Le API usano il server di sviluppo di Flask, in HTTP: va bene per un ambiente di laboratorio come DevStack, non per la produzione, dove andrebbero messe dietro Apache con TLS come gli altri servizi. Il database è SQLite, un file senza server da installare, adatto a un servizio su un solo nodo come DevStack: con più watcher servirebbe un database condiviso. Watcher e API scrivono nello stesso file: SQLite accetta una scrittura alla volta e mette in coda le altre (il modulo `sqlite3` di Python aspetta fino a 5 secondi prima di dare errore), il che basta per il carico di Honey-Stack, cioè pochi allarmi e poche operazioni dell'operatore. La correlazione si può aggirare cambiando IP o distribuendo i tentativi oltre la finestra di 5 minuti, anche se ogni singolo tentativo resta comunque un allarme.
  
